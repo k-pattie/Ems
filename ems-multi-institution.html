@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMS — Explosives Management System | RMB Rwanda</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-900:#04342C;--green-800:#085041;--green-700:#0F6E56;--green-600:#1D9E75;
+  --green-400:#5DCAA5;--green-200:#9FE1CB;--green-50:#E1F5EE;
+  --amber-700:#633806;--amber-600:#854F0B;--amber-400:#BA7517;--amber-200:#FAC775;--amber-50:#FAEEDA;
+  --red-700:#791F1F;--red-600:#A32D2D;--red-200:#F7C1C1;--red-50:#FCEBEB;
+  --blue-900:#042C53;--blue-800:#0C447C;--blue-600:#185FA5;--blue-400:#378ADD;--blue-200:#B5D4F4;--blue-50:#E6F1FB;
+  --pink-800:#72243E;--pink-600:#993556;--pink-200:#F4C0D1;--pink-50:#FBEAF0;
+  --purple-800:#3C3489;--purple-600:#534AB7;--purple-200:#AFA9EC;--purple-50:#EEEDFE;
+  --gray-900:#1A1A18;--gray-800:#2C2C2A;--gray-700:#444441;--gray-600:#5F5E5A;
+  --gray-400:#888780;--gray-200:#B4B2A9;--gray-100:#D3D1C7;--gray-50:#F1EFE8;
+  --bg:#F5F4EF;--surface:#FFFFFF;--border:rgba(0,0,0,0.08);--border-md:rgba(0,0,0,0.13);
+  --text:#1A1A18;--text-2:#5F5E5A;--text-3:#888780;
+  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
+  --r:8px;--rl:12px;--sidebar:230px;
+  /* institution theme — overridden per role */
+  --inst-bg:#E1F5EE;--inst-border:#9FE1CB;--inst-text:#085041;
+  --inst-dark:#0F6E56;--inst-darker:#085041;--inst-sidebar:#04342C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg)}
+button{cursor:pointer;font-family:var(--font)}
+/* ── LOGIN ── */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px 40px;width:420px}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.login-box{width:36px;height:36px;background:var(--green-700);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:500;color:var(--green-100)}
+.login-title{font-size:15px;font-weight:500}
+.login-sub{font-size:11px;color:var(--text-3);font-family:var(--mono)}
+.login-label{font-size:11.5px;font-weight:500;color:var(--text-2);margin-bottom:4px;display:block}
+.login-input{width:100%;border:1px solid var(--border-md);border-radius:var(--r);padding:9px 12px;font-size:13px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;transition:border .15s}
+.login-input:focus{border-color:var(--green-600)}
+.login-group{margin-bottom:14px}
+.inst-select{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.inst-opt{border:1px solid var(--border-md);border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--surface)}
+.inst-opt:hover{background:var(--gray-50)}
+.inst-opt.sel{border-width:2px}
+.inst-opt.sel[data-inst="company"]{border-color:var(--green-700);background:var(--green-50)}
+.inst-opt.sel[data-inst="rmb"]{border-color:var(--blue-600);background:var(--blue-50)}
+.inst-opt.sel[data-inst="mininter"]{border-color:var(--amber-600);background:var(--amber-50)}
+.inst-opt.sel[data-inst="rutongo"]{border-color:var(--pink-600);background:var(--pink-50)}
+.inst-opt-name{font-size:12.5px;font-weight:500}
+.inst-opt-sub{font-size:10.5px;color:var(--text-3);margin-top:1px;font-family:var(--mono)}
+.login-btn{width:100%;padding:10px;border-radius:var(--r);border:none;font-size:13.5px;font-weight:500;color:#fff;background:var(--green-700);transition:background .15s}
+.login-btn:hover{background:var(--green-800)}
+.demo-hint{font-size:11px;color:var(--text-3);text-align:center;margin-top:12px;font-family:var(--mono)}
+/* ── APP SHELL ── */
+#app{display:none;height:100vh;flex-direction:column}
+#app.visible{display:flex}
+.topnav{height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
+.topnav-logo{display:flex;align-items:center;gap:8px}
+.topnav-box{width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;font-weight:500;color:#fff}
+.topnav-name{font-size:13px;font-weight:500}
+.topnav-divider{width:1px;height:20px;background:var(--border-md)}
+.inst-badge{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;font-family:var(--mono)}
+.role-badge{padding:3px 10px;border-radius:12px;font-size:11px;font-family:var(--mono)}
+.topnav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.topnav-user{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2)}
+.user-av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+.logout-btn{border:1px solid var(--border-md);background:none;border-radius:var(--r);padding:4px 10px;font-size:11.5px;color:var(--text-3)}
+.logout-btn:hover{background:var(--gray-50)}
+/* ── LAYOUT ── */
+.shell{display:flex;flex:1;overflow:hidden}
+.sidebar{width:var(--sidebar);background:var(--inst-sidebar);display:flex;flex-direction:column;flex-shrink:0}
+.nav{padding:10px 8px;flex:1;overflow-y:auto}
+.nav-section{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3);padding:8px 8px 4px;font-family:var(--mono)}
+.nav-btn{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:6px;border:none;background:none;color:rgba(255,255,255,.55);font-size:12.5px;text-align:left;transition:all .15s}
+.nav-btn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}
+.nav-btn.active{background:rgba(255,255,255,.12);color:#fff;font-weight:500}
+.nav-btn.locked{opacity:.3;cursor:not-allowed}
+.nav-btn.locked:hover{background:none;color:rgba(255,255,255,.3)}
+.nav-icon{width:13px;height:13px;flex-shrink:0;opacity:.7}
+.nav-btn.active .nav-icon{opacity:1}
+.nav-count{margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;font-size:10px;padding:1px 6px;font-family:var(--mono)}
+.lock-icon{margin-left:auto;opacity:.4;font-size:10px}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:50px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:10px;flex-shrink:0}
+.page-title{font-size:14.5px;font-weight:500;flex:1}
+.content{flex:1;overflow-y:auto;padding:22px;background:var(--bg)}
+/* ── COMPONENTS ── */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:15px 17px}
+.mlabel{font-size:10.5px;color:var(--text-3);margin-bottom:5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.03em}
+.mval{font-size:24px;font-weight:500;font-family:var(--mono);line-height:1}
+.msub{font-size:11px;color:var(--text-3);margin-top:4px}
+.mv-g{color:var(--green-700)}.mv-a{color:var(--amber-400)}.mv-r{color:var(--red-600)}.mv-b{color:var(--blue-600)}.mv-p{color:var(--purple-600)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px;margin-bottom:16px}
+.ctitle{font-size:13px;font-weight:500;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between}
+.caction{font-size:11px;cursor:pointer;font-weight:400}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;padding:8px 11px;color:var(--text-3);border-bottom:1px solid var(--border);font-weight:500;font-size:10.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--gray-50)}
+.pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:10.5px;font-weight:500;font-family:var(--mono)}
+.p-g{background:var(--green-50);color:var(--green-800)}
+.p-a{background:var(--amber-50);color:var(--amber-700)}
+.p-r{background:var(--red-50);color:var(--red-700)}
+.p-b{background:var(--blue-50);color:var(--blue-800)}
+.p-gy{background:var(--gray-50);color:var(--gray-700)}
+.p-pk{background:var(--pink-50);color:var(--pink-800)}
+.p-pu{background:var(--purple-50);color:var(--purple-800)}
+.btn{border:1px solid var(--border-md);background:var(--surface);border-radius:var(--r);padding:7px 13px;font-size:12.5px;color:var(--text);transition:all .15s}
+.btn:hover{background:var(--gray-50)}
+.btn-p{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+.btn-p:hover{background:var(--green-800)}
+.btn-b{background:var(--blue-600);color:#fff;border-color:var(--blue-600)}
+.btn-b:hover{background:var(--blue-800)}
+.btn-a{background:var(--amber-50);color:var(--amber-700);border-color:var(--amber-200)}
+.btn-r{background:var(--red-50);color:var(--red-700);border-color:var(--red-200)}
+.btn-sm{padding:5px 10px;font-size:11.5px}
+.alert{border-radius:var(--r);padding:10px 13px;font-size:12.5px;margin-bottom:12px;display:flex;gap:8px}
+.alert-w{background:var(--amber-50);color:var(--amber-700);border:1px solid var(--amber-200)}
+.alert-i{background:var(--blue-50);color:var(--blue-800);border:1px solid var(--blue-200)}
+.alert-d{background:var(--red-50);color:var(--red-700);border:1px solid var(--red-200)}
+.alert-s{background:var(--green-50);color:var(--green-800);border:1px solid var(--green-200)}
+.fl{display:flex;align-items:center}
+.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}
+.ml{margin-left:auto}
+.text-sm{font-size:12.5px}.text-xs{font-size:11px;font-family:var(--mono)}.text-m{color:var(--text-3)}.fw5{font-weight:500}
+.act-item{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.adot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.sep{height:1px;background:var(--border);margin:10px 0}
+.pg{display:none}.pg.on{display:block}
+.search-wrap{position:relative}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
+.search-in{border:1px solid var(--border-md);border-radius:var(--r);padding:7px 10px 7px 28px;font-size:12.5px;background:var(--surface);color:var(--text);width:200px;outline:none}
+.pb{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+.access-denied{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center}
+.access-denied-icon{width:48px;height:48px;border-radius:50%;background:var(--red-50);border:1px solid var(--red-200);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.prog{background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:4px;background:var(--green-600)}
+.steps{display:flex;align-items:flex-start;gap:0;margin-bottom:20px}
+.step-w{flex:1;display:flex;align-items:flex-start}
+.step-c{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border-md);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:500;flex-shrink:0;color:var(--text-3)}
+.step-done .step-c{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+.step-active .step-c{background:var(--green-50);color:var(--green-700);border-color:var(--green-600)}
+.step-inner{display:flex;flex-direction:column;align-items:center;gap:4px}
+.step-lbl{font-size:10px;color:var(--text-3);white-space:nowrap}
+.step-active .step-lbl{color:var(--green-700);font-weight:500}
+.step-done .step-lbl{color:var(--green-700)}
+.step-line{flex:1;height:1.5px;background:var(--border);margin:0 4px;position:relative;top:14px}
+.step-done+.step-w .step-line,.step-done .step-line{background:var(--green-400)}
+.tab-bar{display:flex;border-bottom:1px solid var(--border);margin-bottom:14px}
+.tab{padding:8px 13px;font-size:12.5px;cursor:pointer;color:var(--text-3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{border-bottom-color:var(--green-600);color:var(--green-700);font-weight:500}
+.tab-p{display:none}.tab-p.on{display:block}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:11.5px;color:var(--text-2);font-weight:500}
+.fg input,.fg select,.fg textarea{border:1px solid var(--border-md);border-radius:var(--r);padding:8px 10px;font-size:13px;background:var(--surface);color:var(--text);font-family:var(--font);outline:none;transition:border .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--green-600)}
+.fg textarea{resize:vertical;min-height:75px}
+.sec-sep{font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:.05em;text-transform:uppercase;font-family:var(--mono);padding:14px 0 8px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.flag-btn{border:1px solid var(--amber-200);background:var(--amber-50);color:var(--amber-700);border-radius:var(--r);padding:5px 11px;font-size:11.5px}
+.flag-btn:hover{background:var(--amber-200)}
+.esc-btn{border:1px solid var(--red-200);background:var(--red-50);color:var(--red-700);border-radius:var(--r);padding:5px 11px;font-size:11.5px}
+/* institution color themes for topnav badge */
+.inst-company .inst-badge{background:var(--green-50);color:var(--green-800)}
+.inst-rmb .inst-badge{background:var(--blue-50);color:var(--blue-800)}
+.inst-mininter .inst-badge{background:var(--amber-50);color:var(--amber-700)}
+.inst-rutongo .inst-badge{background:var(--pink-50);color:var(--pink-800)}
+.inst-company .role-badge{background:var(--green-50);color:var(--green-700)}
+.inst-rmb .role-badge{background:var(--blue-50);color:var(--blue-600)}
+.inst-mininter .role-badge{background:var(--amber-50);color:var(--amber-600)}
+.inst-rutongo .role-badge{background:var(--pink-50);color:var(--pink-600)}
+.inst-company .nav-btn.active,.inst-company .nav-btn:hover:not(.locked){background:rgba(29,158,117,.2)}
+.inst-rmb .nav-btn.active,.inst-rmb .nav-btn:hover:not(.locked){background:rgba(24,95,165,.2)}
+.inst-mininter .nav-btn.active,.inst-mininter .nav-btn:hover:not(.locked){background:rgba(186,117,23,.15)}
+.inst-rutongo .nav-btn.active,.inst-rutongo .nav-btn:hover:not(.locked){background:rgba(153,53,86,.2)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOGIN ═══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-box">EMS</div>
+      <div>
+        <div class="login-title">Explosives Management System</div>
+        <div class="login-sub">RMB · Government of Rwanda</div>
+      </div>
+    </div>
+
+    <div style="font-size:11.5px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;font-family:var(--mono)">Select institution</div>
+    <div class="inst-select">
+      <div class="inst-opt sel" data-inst="company" onclick="selInst(this)">
+        <div class="inst-opt-name">Mining Company</div>
+        <div class="inst-opt-sub">Applicant portal</div>
+      </div>
+      <div class="inst-opt" data-inst="rmb" onclick="selInst(this)">
+        <div class="inst-opt-name">RMB</div>
+        <div class="inst-opt-sub">Regulator · full access</div>
+      </div>
+      <div class="inst-opt" data-inst="mininter" onclick="selInst(this)">
+        <div class="inst-opt-name">MININTER</div>
+        <div class="inst-opt-sub">Security oversight</div>
+      </div>
+      <div class="inst-opt" data-inst="rutongo" onclick="selInst(this)">
+        <div class="inst-opt-name">Rutongo Store</div>
+        <div class="inst-opt-sub">Stock & dispatch</div>
+      </div>
+    </div>
+
+    <div id="role-wrap" style="margin-bottom:14px">
+      <div class="login-label">Role</div>
+      <select class="login-input" id="role-sel" style="padding:8px 10px"></select>
+    </div>
+
+    <div class="login-group">
+      <label class="login-label">Email</label>
+      <input class="login-input" type="email" id="login-email" value="alice@rutongomines.rw">
+    </div>
+    <div class="login-group" style="margin-bottom:20px">
+      <label class="login-label">Password</label>
+      <input class="login-input" type="password" value="••••••••">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign in to EMS</button>
+    <div class="demo-hint">Demo: select any institution + role to explore that portal</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ APP ═══════════════════════════════ -->
+<div id="app">
+  <!-- TOP NAV -->
+  <div class="topnav">
+    <div class="topnav-logo">
+      <div class="topnav-box" id="tnav-box" style="background:var(--green-700)">EMS</div>
+      <div class="topnav-name">Explosives Management System</div>
+    </div>
+    <div class="topnav-divider"></div>
+    <span class="inst-badge" id="tnav-inst">—</span>
+    <span class="role-badge" id="tnav-role">—</span>
+    <div class="topnav-right">
+      <div class="topnav-user">
+        <div class="user-av" id="tnav-av" style="background:var(--green-50);color:var(--green-700)">AU</div>
+        <span id="tnav-name">—</span>
+      </div>
+      <div class="topnav-divider"></div>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="nav" id="nav-links"></div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+      <div class="topbar">
+        <div class="page-title" id="pt">Dashboard</div>
+        <div class="fl gap8">
+          <span id="access-indicator" class="text-xs text-m"></span>
+        </div>
+      </div>
+      <div class="content" id="main-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════ DATA ═══════ */
+const INSTITUTIONS = {
+  company:{
+    label:'Mining Company',color:'#0F6E56',sidebar:'#04342C',
+    roles:['Company Admin','Blasting Engineer','Site Manager'],
+    users:{'Company Admin':'Uwera Diana','Blasting Engineer':'Jean Nsanzimana','Site Manager':'Eric Habimana'},
+    access:{dashboard:true,applications:true,licenses:'view',inventory:'own',transport:'apply',inspections:'view',incidents:'submit',reports:'own',users:'own'}
+  },
+  rmb:{
+    label:'RMB',color:'#185FA5',sidebar:'#042C53',
+    roles:['System Admin','Senior Inspector','Inspector','Licensing Officer'],
+    users:{'System Admin':'Patrick Nkusi','Senior Inspector':'Alice Umuhorakeye','Inspector':'Jean Niyonzima','Licensing Officer':'Catherine Kantengwa'},
+    access:{dashboard:true,applications:'full',licenses:'full',inventory:'full',transport:'full',inspections:'full',incidents:'full',reports:'full',users:'full'}
+  },
+  mininter:{
+    label:'MININTER',color:'#BA7517',sidebar:'#412402',
+    roles:['Security Supervisor','Police Officer','Auditor'],
+    users:{'Security Supervisor':'Col. Bernard Nzeyimana','Police Officer':'Insp. Diane Mukamana','Auditor':'Robert Tuyizere'},
+    access:{dashboard:'security',applications:'flag',licenses:'flag',inventory:'audit',transport:'full',inspections:'view',incidents:'full',reports:'security',users:false}
+  },
+  rutongo:{
+    label:'Rutongo Store',color:'#993556',sidebar:'#4B1528',
+    roles:['Store Manager','Store Clerk'],
+    users:{'Store Manager':'Théogène Mugabo','Store Clerk':'Ange Uwimana'},
+    access:{dashboard:'stock',applications:'view',licenses:'verify',inventory:'own',transport:'confirm',inspections:false,incidents:'submit',reports:'stock',users:false}
+  }
+};
+
+const PAGES = {
+  dashboard:{label:'Dashboard',icon:'grid'},
+  applications:{label:'Applications',icon:'file'},
+  licenses:{label:'Licenses',icon:'check'},
+  inventory:{label:'Inventory & Stock',icon:'box'},
+  transport:{label:'Transport Permits',icon:'truck'},
+  inspections:{label:'Inspections',icon:'search'},
+  incidents:{label:'Incidents',icon:'alert'},
+  reports:{label:'Reports',icon:'report'},
+  users:{label:'User Management',icon:'users'}
+};
+
+const ICONS = {
+  grid:'<path d="M1 1h6v6H1zm8 0h6v6H9zm0 8h6v6H9zm-8 0h6v6H1z"/>',
+  file:'<path d="M3 2h8l2 2v10H3V2z"/><path d="M5 6h6M5 9h6M5 12h4"/>',
+  check:'<rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8l2 2 4-4"/>',
+  box:'<rect x="2" y="4" width="12" height="9" rx="1"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 8h4"/>',
+  truck:'<rect x="1" y="5" width="11" height="7" rx="1"/><path d="M12 8l2 2v2h-2M4 12a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm7 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/>',
+  search:'<circle cx="8" cy="8" r="6"/><path d="M5.5 8l2 2 3-3"/>',
+  alert:'<path d="M8 2l6 11H2L8 2z"/><path d="M8 7v3M8 11.5v.5"/>',
+  report:'<path d="M3 2h8l2 2v10H3V2z"/><path d="M5 6h6M5 9h6M5 12h4"/>',
+  users:'<path d="M10 11s-1-2-4-2-4 2-4 2M6 7a2 2 0 100-4 2 2 0 000 4zm8 4s-1-2-4-2M12 7a2 2 0 100-4 2 2 0 000 4"/>'
+};
+
+let currentInst = 'company', currentRole = 'Company Admin', currentPage = 'dashboard';
+
+/* ═══════ LOGIN ═══════ */
+function selInst(el) {
+  document.querySelectorAll('.inst-opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+  currentInst = el.dataset.inst;
+  const inst = INSTITUTIONS[currentInst];
+  const sel = document.getElementById('role-sel');
+  sel.innerHTML = inst.roles.map(r=>`<option>${r}</option>`).join('');
+  currentRole = inst.roles[0];
+  const emails = {company:'uwera@rutongomines.rw',rmb:'patrick@rmb.gov.rw',mininter:'bernard@mininter.gov.rw',rutongo:'theogene@rutongo.rw'};
+  document.getElementById('login-email').value = emails[currentInst];
+}
+
+function doLogin() {
+  currentRole = document.getElementById('role-sel').value;
+  const inst = INSTITUTIONS[currentInst];
+  // set topnav
+  const colors = {company:['#0F6E56','#E1F5EE','#085041'],rmb:['#185FA5','#E6F1FB','#0C447C'],mininter:['#BA7517','#FAEEDA','#633806'],rutongo:['#993556','#FBEAF0','#72243E']};
+  const [c,bg,tc] = colors[currentInst];
+  document.getElementById('tnav-box').style.background = c;
+  document.getElementById('tnav-inst').textContent = inst.label;
+  document.getElementById('tnav-role').textContent = currentRole;
+  const uname = inst.users[currentRole]||'User';
+  document.getElementById('tnav-name').textContent = uname;
+  const av = uname.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('tnav-av').textContent = av;
+  document.getElementById('tnav-av').style.background = bg;
+  document.getElementById('tnav-av').style.color = tc;
+  // set sidebar bg
+  document.getElementById('sidebar').style.background = inst.sidebar;
+  const appEl = document.getElementById('app');
+  appEl.className = `visible inst-${currentInst}`;
+  buildNav();
+  showPage('dashboard');
+  document.getElementById('login-screen').style.display = 'none';
+}
+
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').className = '';
+}
+
+/* ═══════ NAV ═══════ */
+function hasAccess(page) {
+  const a = INSTITUTIONS[currentInst].access;
+  return a[page] !== false && a[page] !== undefined;
+}
+
+function buildNav() {
+  const inst = INSTITUTIONS[currentInst];
+  const navOrder = ['dashboard','applications','licenses','inventory','transport','inspections','incidents','reports','users'];
+  const sections = {dashboard:'main',applications:'main',licenses:'main',inventory:'main',transport:'main',inspections:'compliance',incidents:'compliance',reports:'analytics',users:'admin'};
+  let html = '';
+  let lastSec = '';
+  navOrder.forEach(p => {
+    const sec = sections[p];
+    if(sec !== lastSec){html+=`<div class="nav-section">${sec}</div>`;lastSec=sec;}
+    const locked = !hasAccess(p);
+    const pg = PAGES[p];
+    const ic = ICONS[pg.icon]||'';
+    const count = p==='applications'?'<span class="nav-count">12</span>':p==='inspections'&&!locked?'<span class="nav-count">4</span>':'';
+    const lockIco = locked?'<span class="lock-icon">🔒</span>':'';
+    html+=`<button class="nav-btn${locked?' locked':''}" onclick="${locked?'showLocked()':'showPage(\''+p+'\')'}" id="nav-${p}">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">${ic}</svg>
+      ${pg.label}${count}${lockIco}
+    </button>`;
+  });
+  document.getElementById('nav-links').innerHTML = html;
+}
+
+function showLocked() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="access-denied">
+      <div class="access-denied-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="var(--red-600)" stroke-width="1.5"><rect x="5" y="10" width="12" height="9" rx="2"/><path d="M8 10V7a3 3 0 016 0v3"/></svg></div>
+      <div class="fw5" style="font-size:14px;margin-bottom:6px">Access restricted</div>
+      <div class="text-sm text-m">Your role as <strong>${currentRole}</strong> at <strong>${INSTITUTIONS[currentInst].label}</strong> does not have permission to view this module.</div>
+      <div class="text-xs text-m" style="margin-top:8px">Contact RMB System Admin to request access.</div>
+    </div>`;
+  document.getElementById('pt').textContent = 'Access Denied';
+}
+
+/* ═══════ PAGE ROUTER ═══════ */
+function showPage(id) {
+  if(!hasAccess(id)){showLocked();return;}
+  currentPage = id;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const nb = document.getElementById('nav-'+id);
+  if(nb) nb.classList.add('active');
+  document.getElementById('pt').textContent = PAGES[id]?.label||id;
+  document.getElementById('access-indicator').textContent = INSTITUTIONS[currentInst].label+' · '+currentRole;
+  const renders = {
+    dashboard:renderDashboard,applications:renderApplications,licenses:renderLicenses,
+    inventory:renderInventory,transport:renderTransport,inspections:renderInspections,
+    incidents:renderIncidents,reports:renderReports,users:renderUsers
+  };
+  const fn = renders[id];
+  if(fn) document.getElementById('main-content').innerHTML = fn();
+  else document.getElementById('main-content').innerHTML = `<div class="card"><p>Module under construction.</p></div>`;
+}
+
+/* ═══════ PAGE RENDERS ═══════ */
+function renderDashboard() {
+  const inst = currentInst;
+  if(inst==='company') return `
+    <div class="metrics">
+      <div class="metric"><div class="mlabel">My applications</div><div class="mval mv-b">6</div><div class="msub">2 pending review</div></div>
+      <div class="metric"><div class="mlabel">Active licenses</div><div class="mval mv-g">3</div><div class="msub">All valid</div></div>
+      <div class="metric"><div class="mlabel">Stock on site (kg)</div><div class="mval mv-a">1,420</div><div class="msub">Rutongo site</div></div>
+      <div class="metric"><div class="mlabel">Open incidents</div><div class="mval mv-r">1</div><div class="msub">Under investigation</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="ctitle">My recent applications</div>
+        <table><thead><tr><th>Ref.</th><th>Type</th><th>Submitted</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="text-xs">EMS-2025-0418</td><td>Blasting materials</td><td class="text-xs text-m">Apr 18</td><td><span class="pill p-a">Under review</span></td></tr>
+          <tr><td class="text-xs">EMS-2025-0401</td><td>Transport permit</td><td class="text-xs text-m">Apr 1</td><td><span class="pill p-g">Approved</span></td></tr>
+          <tr><td class="text-xs">EMS-2025-0380</td><td>Purchase permit</td><td class="text-xs text-m">Mar 20</td><td><span class="pill p-g">Approved</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="ctitle">License expiry</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
+          <div><div class="fl gap8"><span>Blasting materials</span><span class="pill p-g ml">Valid</span></div><div class="prog"><div class="prog-fill" style="width:70%"></div></div><div class="text-xs text-m" style="margin-top:3px">Expires Jan 2026</div></div>
+          <div><div class="fl gap8"><span>Storage license</span><span class="pill p-a ml">Expiring soon</span></div><div class="prog"><div class="prog-fill" style="width:20%;background:var(--amber-400)"></div></div><div class="text-xs text-m" style="margin-top:3px">Expires May 31, 2025</div></div>
+          <div><div class="fl gap8"><span>Purchase permit</span><span class="pill p-g ml">Valid</span></div><div class="prog"><div class="prog-fill" style="width:85%"></div></div><div class="text-xs text-m" style="margin-top:3px">Expires Feb 2027</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-i">Your storage license expires in <strong>39 days</strong>. Submit a renewal application before May 31, 2025 to avoid disruption.</div>`;
+
+  if(inst==='rmb') return `
+    <div class="metrics">
+      <div class="metric"><div class="mlabel">Active licenses</div><div class="mval mv-g">47</div><div class="msub">+3 this quarter</div></div>
+      <div class="metric"><div class="mlabel">Pending apps</div><div class="mval mv-a">12</div><div class="msub">4 need inspection</div></div>
+      <div class="metric"><div class="mlabel">Total stock (kg)</div><div class="mval mv-b">24,850</div><div class="msub">18 sites</div></div>
+      <div class="metric"><div class="mlabel">Compliance alerts</div><div class="mval mv-r">5</div><div class="msub">2 critical</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="ctitle">Pending applications <span class="caction" style="color:var(--blue-600)" onclick="showPage('applications')">Review all →</span></div>
+        <table><thead><tr><th>Company</th><th>Type</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Rutongo Mines Ltd</td><td>Blasting materials</td><td class="text-xs text-m">Apr 18</td><td><span class="pill p-a">Under review</span></td></tr>
+          <tr><td>Karongi Quarry Co.</td><td>Purchase permit</td><td class="text-xs text-m">Apr 12</td><td><span class="pill p-b">Inspection due</span></td></tr>
+          <tr><td>RwaMagnum Ltd</td><td>Blasting materials</td><td class="text-xs text-m">Apr 10</td><td><span class="pill p-r">Rejected</span></td></tr>
+          <tr><td>Kigali Granite Ltd</td><td>Storage license</td><td class="text-xs text-m">Apr 6</td><td><span class="pill p-a">Under review</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="ctitle">Compliance status</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
+          <div class="fl gap8" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>Fully compliant</span><span class="pill p-g ml">34 sites</span></div>
+          <div class="fl gap8" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>Minor issues</span><span class="pill p-a ml">9 sites</span></div>
+          <div class="fl gap8" style="padding:6px 0"><span>Critical issues</span><span class="pill p-r ml">2 sites</span></div>
+        </div>
+        <div class="sep"></div>
+        <div style="font-size:12px;color:var(--text-3)">Inspections scheduled this week: <strong style="color:var(--text)">4</strong></div>
+      </div>
+    </div>
+    <div class="card"><div class="ctitle">System activity log</div>
+      <div class="act-item"><div class="adot" style="background:var(--green-600)"></div><div><div class="text-sm fw5">Storage inspection completed — Ngali Mining, Ngororero</div><div class="text-xs text-m">Today 10:24 AM</div></div></div>
+      <div class="act-item"><div class="adot" style="background:var(--amber-400)"></div><div><div class="text-sm fw5">Low-stock alert triggered — ammonium nitrate, Rutongo</div><div class="text-xs text-m">Today 8:51 AM</div></div></div>
+      <div class="act-item"><div class="adot" style="background:var(--red-600)"></div><div><div class="text-sm fw5">Compliance breach — expired license, RwaMagnum Ltd</div><div class="text-xs text-m">Yesterday 2:05 PM</div></div></div>
+    </div>`;
+
+  if(inst==='mininter') return `
+    <div class="alert alert-w">Security focus: 1 incident under active investigation at Rutongo site. Monitor transport logs for related shipments.</div>
+    <div class="metrics">
+      <div class="metric"><div class="mlabel">Active transport routes</div><div class="mval mv-a">3</div><div class="msub">In transit today</div></div>
+      <div class="metric"><div class="mlabel">Flagged items</div><div class="mval mv-r">2</div><div class="msub">Awaiting RMB review</div></div>
+      <div class="metric"><div class="mlabel">Open incidents</div><div class="mval mv-r">1</div><div class="msub">Active investigation</div></div>
+      <div class="metric"><div class="mlabel">Sites monitored</div><div class="mval mv-b">18</div><div class="msub">All provinces</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="ctitle">Active transport permits <span class="caction" style="color:var(--amber-600)" onclick="showPage('transport')">Monitor →</span></div>
+        <table><thead><tr><th>Permit</th><th>Route</th><th>Material</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="text-xs">TP-2025-0102</td><td>Kigali → Ngororero</td><td>ANFO 500kg</td><td><span class="pill p-a">In transit</span></td></tr>
+          <tr><td class="text-xs">TP-2025-0099</td><td>Kigali → Rutongo</td><td>Detonators</td><td><span class="pill p-g">Delivered</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="ctitle">Recent security flags</div>
+        <div class="act-item"><div class="adot" style="background:var(--red-600)"></div><div><div class="text-sm fw5">RwaMagnum Ltd — license expired, operations ongoing</div><div class="text-xs text-m">Flagged Apr 19</div></div></div>
+        <div class="act-item"><div class="adot" style="background:var(--amber-400)"></div><div><div class="text-sm fw5">Rutongo Mines — accidental detonation incident</div><div class="text-xs text-m">Flagged Apr 14</div></div></div>
+      </div>
+    </div>`;
+
+  if(inst==='rutongo') return `
+    <div class="metrics">
+      <div class="metric"><div class="mlabel">ANFO in stock (kg)</div><div class="mval mv-r">142</div><div class="msub" style="color:var(--red-600)">Below threshold!</div></div>
+      <div class="metric"><div class="mlabel">Detonators</div><div class="mval mv-g">320</div><div class="msub">Units available</div></div>
+      <div class="metric"><div class="mlabel">Pending dispatch</div><div class="mval mv-a">1</div><div class="msub">Awaiting confirmation</div></div>
+      <div class="metric"><div class="mlabel">Dispatches (Apr)</div><div class="mval mv-b">7</div><div class="msub">This month</div></div>
+    </div>
+    <div class="alert alert-d">ANFO stock is critically low (142 kg). Minimum threshold is 200 kg. Notify RMB for restocking authorization.</div>
+    <div class="grid2">
+      <div class="card"><div class="ctitle">Pending dispatch orders</div>
+        <table><thead><tr><th>Permit</th><th>Buyer</th><th>Material</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td class="text-xs">TP-2025-0102</td><td>Ngali Mining</td><td>ANFO 500kg</td><td><button class="btn btn-p btn-sm">Confirm dispatch</button></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="ctitle">Recent dispatches</div>
+        <div class="act-item"><div class="adot" style="background:var(--green-600)"></div><div><div class="text-sm fw5">200 detonators dispatched — Trinity Metals</div><div class="text-xs text-m">Apr 20</div></div></div>
+        <div class="act-item"><div class="adot" style="background:var(--green-600)"></div><div><div class="text-sm fw5">300 kg ANFO dispatched — Karongi Quarry</div><div class="text-xs text-m">Apr 18</div></div></div>
+      </div>
+    </div>`;
+}
+
+function renderApplications() {
+  const isRMB = currentInst==='rmb';
+  const isMININTER = currentInst==='mininter';
+  const isCompany = currentInst==='company';
+  const isRutongo = currentInst==='rutongo';
+  const accessLevel = INSTITUTIONS[currentInst].access.applications;
+
+  let topBar = `<div class="pb">`;
+  if(isCompany) topBar+=`<button class="btn btn-p" onclick="showNewApp()">+ New application</button>`;
+  if(isRMB) topBar+=`<div class="search-wrap"><svg class="search-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg><input class="search-in" placeholder="Search…"></div><select class="btn" style="font-size:12px"><option>All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select>`;
+  if(isMININTER) topBar+=`<span class="text-xs text-m">Read-only + flag access</span>`;
+  if(isRutongo) topBar+=`<span class="text-xs text-m">Viewing purchase orders addressed to Rutongo Store</span>`;
+  topBar+=`</div>`;
+
+  const rows = isCompany ? `
+    <tr><td class="text-xs">EMS-2025-0418</td><td>Blasting materials</td><td>Apr 18</td><td><span class="pill p-a">Under review</span></td><td><button class="btn btn-sm">View</button></td></tr>
+    <tr><td class="text-xs">EMS-2025-0401</td><td>Transport permit</td><td>Apr 1</td><td><span class="pill p-g">Approved</span></td><td><button class="btn btn-sm">View</button></td></tr>
+    <tr><td class="text-xs">EMS-2025-0380</td><td>Purchase permit</td><td>Mar 20</td><td><span class="pill p-g">Approved</span></td><td><button class="btn btn-sm">View</button></td></tr>` :
+  isRutongo ? `
+    <tr><td class="text-xs">EMS-2025-0412</td><td>Karongi Quarry</td><td>Purchase permit — Rutongo</td><td><span class="pill p-g">Approved</span></td><td><button class="btn btn-sm">View order</button></td></tr>` :
+  `<tr><td class="text-xs">EMS-2025-0418</td><td>Rutongo Mines Ltd</td><td>Blasting materials</td><td>Apr 18</td><td><span class="pill p-a">Under review</span></td><td>${isRMB?'<button class="btn btn-sm" onclick="showAppDetail()">Review →</button>':isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td class="text-xs">EMS-2025-0415</td><td>Ngali Mining SARL</td><td>Storage license</td><td>Apr 15</td><td><span class="pill p-g">Approved</span></td><td>${isRMB?'<button class="btn btn-sm">View</button>':isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td class="text-xs">EMS-2025-0412</td><td>Karongi Quarry Co.</td><td>Purchase permit</td><td>Apr 12</td><td><span class="pill p-b">Inspection due</span></td><td>${isRMB?'<button class="btn btn-sm">Schedule</button>':isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td class="text-xs">EMS-2025-0410</td><td>RwaMagnum Ltd</td><td>Blasting materials</td><td>Apr 10</td><td><span class="pill p-r">Rejected</span></td><td>${isRMB?'<button class="btn btn-sm">View</button>':isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>`;
+
+  const cols = isCompany ? `<th>Ref.</th><th>Type</th><th>Submitted</th><th>Status</th><th></th>` :
+               isRutongo ? `<th>Ref.</th><th>Company</th><th>Type</th><th>Status</th><th></th>` :
+               `<th>Ref.</th><th>Company</th><th>Type</th><th>Submitted</th><th>Status</th><th></th>`;
+
+  return topBar+`<div class="card"><table><thead><tr>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function showNewApp() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="steps">
+      <div class="step-w step-done"><div class="step-inner"><div class="step-c">✓</div><div class="step-lbl">Applicant info</div></div><div class="step-line"></div></div>
+      <div class="step-w step-active"><div class="step-inner"><div class="step-c">2</div><div class="step-lbl">Material details</div></div><div class="step-line"></div></div>
+      <div class="step-w"><div class="step-inner"><div class="step-c">3</div><div class="step-lbl">Site & storage</div></div><div class="step-line"></div></div>
+      <div class="step-w"><div class="step-inner"><div class="step-c">4</div><div class="step-lbl">Documents</div></div><div class="step-line"></div></div>
+      <div class="step-w"><div class="step-inner"><div class="step-c">5</div><div class="step-lbl">Review & submit</div></div></div>
+    </div>
+    <div class="card">
+      <div class="sec-sep">Application type & reference</div>
+      <div class="form-grid">
+        <div class="fg"><label>Application type</label><select><option>Recommendation for blasting materials</option><option>Purchase permit</option><option>Storage license</option><option>Transport permit</option></select></div>
+        <div class="fg"><label>Mining license no.</label><input placeholder="e.g. ML-2024-0032"></div>
+      </div>
+      <div class="sec-sep">Explosives details</div>
+      <div class="form-grid">
+        <div class="fg"><label>Explosive type</label><select><option>ANFO</option><option>Emulsion explosives</option><option>Dynamite</option><option>Ammonium nitrate</option><option>Detonating cord</option></select></div>
+        <div class="fg"><label>Quantity (kg)</label><input type="number" placeholder="e.g. 500"></div>
+        <div class="fg"><label>Purpose</label><select><option>Rock blasting — mining</option><option>Rock blasting — quarrying</option><option>Construction excavation</option></select></div>
+        <div class="fg"><label>Intended use date</label><input type="date"></div>
+        <div class="fg" style="grid-column:1/-1"><label>Blasting methodology</label><textarea placeholder="Describe the methodology, frequency, and safety measures…"></textarea></div>
+      </div>
+      <div class="sec-sep">Detonators</div>
+      <div class="form-grid">
+        <div class="fg"><label>Detonator type</label><select><option>Electric</option><option>Non-electric</option><option>Electronic</option><option>None</option></select></div>
+        <div class="fg"><label>Quantity (units)</label><input type="number" placeholder="Units"></div>
+        <div class="fg"><label>Certified blasting engineer</label><input placeholder="Full name"></div>
+        <div class="fg"><label>Certificate no.</label><input placeholder="e.g. BCE-0024"></div>
+      </div>
+      <div class="fl gap8" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <button class="btn" onclick="showPage('applications')">← Back</button>
+        <button class="btn btn-p ml">Continue →</button>
+      </div>
+    </div>`;
+  document.getElementById('pt').textContent = 'New Application';
+}
+
+function showAppDetail() {
+  document.getElementById('main-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 220px;gap:16px">
+      <div>
+        <div class="card">
+          <div class="fl gap8" style="margin-bottom:14px">
+            <div><div style="font-size:15px;font-weight:600;font-family:var(--mono)">EMS-2025-0418</div><div class="text-xs text-m" style="margin-top:2px">Submitted Apr 18, 2025 · Blasting materials</div></div>
+            <span class="pill p-a ml">Under review</span>
+          </div>
+          <div class="tab-bar">
+            <div class="tab on" onclick="stab(this,'td1')">Details</div>
+            <div class="tab" onclick="stab(this,'td2')">Documents</div>
+            <div class="tab" onclick="stab(this,'td3')">History</div>
+          </div>
+          <div id="td1" class="tab-p on">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;font-size:13px">
+              <div><div class="text-xs text-m" style="margin-bottom:2px">Company</div><div>Rutongo Mines Ltd</div></div>
+              <div><div class="text-xs text-m" style="margin-bottom:2px">Mining license</div><div style="font-family:var(--mono)">ML-2024-0018</div></div>
+              <div><div class="text-xs text-m" style="margin-bottom:2px">Explosive type</div><div>ANFO + Electric detonators</div></div>
+              <div><div class="text-xs text-m" style="margin-bottom:2px">Quantity</div><div>1,200 kg + 500 units</div></div>
+              <div><div class="text-xs text-m" style="margin-bottom:2px">Site</div><div>Rutongo, Northern Province</div></div>
+              <div><div class="text-xs text-m" style="margin-bottom:2px">Use date</div><div>May 5, 2025</div></div>
+            </div>
+            <div class="alert alert-w" style="margin-top:12px">Magazine inspection required before approval.</div>
+          </div>
+          <div id="td2" class="tab-p">
+            <div style="font-size:13px">
+              <div class="fl gap8" style="padding:7px 0;border-bottom:1px solid var(--border)"><span>Mining license copy</span><span class="pill p-g ml">Verified</span></div>
+              <div class="fl gap8" style="padding:7px 0;border-bottom:1px solid var(--border)"><span>Site map & blasting plan</span><span class="pill p-g ml">Verified</span></div>
+              <div class="fl gap8" style="padding:7px 0;border-bottom:1px solid var(--border)"><span>Engineer certificate</span><span class="pill p-a ml">Pending</span></div>
+              <div class="fl gap8" style="padding:7px 0"><span>Environmental clearance</span><span class="pill p-r ml">Missing</span></div>
+            </div>
+          </div>
+          <div id="td3" class="tab-p">
+            <div class="act-item"><div class="adot" style="background:var(--amber-400)"></div><div><div class="text-sm fw5">Assigned to Inspector Alice Umuhorakeye</div><div class="text-xs text-m">Apr 19, 9:00 AM</div></div></div>
+            <div class="act-item"><div class="adot" style="background:var(--blue-600)"></div><div><div class="text-sm fw5">Application registered in EMS</div><div class="text-xs text-m">Apr 18, 2:30 PM</div></div></div>
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="showPage('applications')">← Back</button>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:10px">
+          <div class="ctitle">Decision</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-p" style="width:100%">Approve</button>
+            <button class="btn btn-a" style="width:100%">Request more info</button>
+            <button class="btn btn-r" style="width:100%">Reject</button>
+            <button class="btn" style="width:100%">Schedule inspection</button>
+          </div>
+        </div>
+        <div class="card"><div class="ctitle">Inspector</div>
+          <div class="fl gap8"><div style="width:32px;height:32px;border-radius:50%;background:var(--green-50);border:1px solid var(--green-200);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--green-700)">AU</div><div><div class="fw5 text-sm">Alice Umuhorakeye</div><div class="text-xs text-m">Senior Inspector</div></div></div>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('pt').textContent = 'Application Detail';
+}
+
+function renderLicenses() {
+  const isRMB = currentInst==='rmb';
+  const isRutongo = currentInst==='rutongo';
+  let note = isRutongo?`<div class="alert alert-i" style="margin-bottom:12px">Verify buyer license number before authorizing dispatch of any explosive materials.</div>`:'';
+  let action = isRMB?`<button class="btn btn-b" style="margin-left:auto">+ Issue license</button>`:'';
+  return note+`<div class="pb"><div class="search-wrap"><svg class="search-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg><input class="search-in" placeholder="Search licenses…"></div>${action}</div>
+  <div class="card"><table><thead><tr><th>License no.</th><th>Company</th><th>Type</th><th>Province</th><th>Issued</th><th>Expiry</th><th>Status</th>${isRMB?'<th></th>':''}</tr></thead>
+  <tbody>
+    <tr><td class="text-xs" style="font-family:var(--mono)">LIC-2025-0010</td><td>Rutongo Mines Ltd</td><td>Blasting materials</td><td>Northern</td><td class="text-xs text-m">Feb 15, 2025</td><td class="text-xs text-m">Feb 14, 2027</td><td><span class="pill p-g">Active</span></td>${isRMB?'<td><button class="btn btn-sm">Manage</button></td>':''}</tr>
+    <tr><td class="text-xs" style="font-family:var(--mono)">LIC-2024-0088</td><td>Trinity Metals</td><td>Blasting materials</td><td>Northern</td><td class="text-xs text-m">Jan 10, 2024</td><td class="text-xs text-m">Jan 9, 2026</td><td><span class="pill p-g">Active</span></td>${isRMB?'<td><button class="btn btn-sm">Manage</button></td>':''}</tr>
+    <tr><td class="text-xs" style="font-family:var(--mono)">LIC-2024-0074</td><td>Ngali Mining</td><td>Storage license</td><td>Western</td><td class="text-xs text-m">Mar 5, 2024</td><td class="text-xs text-m">Mar 4, 2026</td><td><span class="pill p-g">Active</span></td>${isRMB?'<td><button class="btn btn-sm">Manage</button></td>':''}</tr>
+    <tr><td class="text-xs" style="font-family:var(--mono)">LIC-2023-0055</td><td>Bugarama Stone</td><td>Blasting materials</td><td>Southern</td><td class="text-xs text-m">May 20, 2023</td><td class="text-xs text-m">May 19, 2025</td><td><span class="pill p-r">Expired</span></td>${isRMB?'<td><button class="btn btn-sm btn-r">Revoke</button></td>':''}</tr>
+    <tr><td class="text-xs" style="font-family:var(--mono)">LIC-2024-0102</td><td>Karongi Quarry</td><td>Purchase permit</td><td>Western</td><td class="text-xs text-m">Jun 1, 2024</td><td class="text-xs text-m">May 31, 2025</td><td><span class="pill p-a">Expiring soon</span></td>${isRMB?'<td><button class="btn btn-sm">Renew</button></td>':''}</tr>
+  </tbody></table></div>`;
+}
+
+function renderInventory() {
+  const isRMB = currentInst==='rmb';
+  const isCompany = currentInst==='company';
+  const isMININTER = currentInst==='mininter';
+  const isRutongo = currentInst==='rutongo';
+  let header = '';
+  if(isCompany||isRutongo) header=`<div class="alert alert-w">ANFO stock is below the minimum threshold (200 kg). Current: <strong>142 kg</strong>.</div>`;
+  if(isRMB) header=`<div class="alert alert-w">2 sites below minimum stock thresholds require attention.</div>`;
+  if(isMININTER) header=`<div class="alert alert-i">Read-only audit access. Flag anomalies directly on records.</div>`;
+  const showAll = isRMB||isMININTER;
+  const rows = showAll ? `
+    <tr><td>Rutongo Mines</td><td>Northern</td><td style="font-family:var(--mono);color:var(--red-600)">142</td><td>—</td><td style="font-family:var(--mono)">320</td><td class="text-xs text-m">Apr 20</td><td><span class="pill p-r">Low stock</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td>Ngali Mining</td><td>Western</td><td style="font-family:var(--mono)">2,400</td><td style="font-family:var(--mono)">150</td><td style="font-family:var(--mono)">1,200</td><td class="text-xs text-m">Apr 19</td><td><span class="pill p-g">Normal</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td>Trinity Metals</td><td>Northern</td><td style="font-family:var(--mono)">3,600</td><td>—</td><td style="font-family:var(--mono)">2,100</td><td class="text-xs text-m">Apr 17</td><td><span class="pill p-g">Normal</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td>Bugarama Stone</td><td>Southern</td><td style="font-family:var(--mono)">920</td><td style="font-family:var(--mono)">220</td><td style="font-family:var(--mono)">480</td><td class="text-xs text-m">Apr 16</td><td><span class="pill p-a">Expiry near</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>` :
+  `<tr><td>Rutongo site</td><td>Northern</td><td style="font-family:var(--mono);color:var(--red-600)">142</td><td>—</td><td style="font-family:var(--mono)">320</td><td class="text-xs text-m">Apr 20</td><td><span class="pill p-r">Low stock</span></td><td>${isRutongo?'<button class="btn btn-sm">Update</button>':''}</td></tr>`;
+
+  const extraCol = (isRMB||isMININTER)?'<th></th>':'<th></th>';
+  return header+`<div class="card" style="margin-top:12px"><table><thead><tr><th>Site</th><th>Province</th><th>ANFO (kg)</th><th>Dynamite (kg)</th><th>Detonators</th><th>Updated</th><th>Status</th>${extraCol}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderTransport() {
+  const isRMB = currentInst==='rmb';
+  const isMININTER = currentInst==='mininter';
+  const isCompany = currentInst==='company';
+  const isRutongo = currentInst==='rutongo';
+  let topNote = isMININTER?`<div class="alert alert-i" style="margin-bottom:12px">Full audit access. Flag any suspicious routes or vehicles.</div>`:'';
+  let action = isRMB?`<button class="btn btn-b ml">+ Issue permit</button>`:isCompany?`<button class="btn btn-p ml">+ Apply for permit</button>`:'';
+  return topNote+`<div class="pb"><div class="search-wrap"><svg class="search-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg><input class="search-in" placeholder="Search permits…"></div>${action}</div>
+  <div class="card"><table><thead><tr><th>Permit no.</th><th>Company</th><th>Route</th><th>Material</th><th>Qty</th><th>Date</th><th>Vehicle</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    <tr><td class="text-xs">TP-2025-0102</td><td>Ngali Mining</td><td>Kigali → Ngororero</td><td>ANFO</td><td>500 kg</td><td class="text-xs text-m">Apr 22</td><td class="text-xs">RAC 812 C</td><td><span class="pill p-a">Pending</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':isRMB?'<button class="btn btn-sm">Approve</button>':isRutongo?'<button class="btn btn-p btn-sm">Confirm dispatch</button>':''}</td></tr>
+    <tr><td class="text-xs">TP-2025-0099</td><td>Trinity Metals</td><td>Kigali → Rutongo</td><td>Detonators</td><td>200 u.</td><td class="text-xs text-m">Apr 20</td><td class="text-xs">RAD 441 A</td><td><span class="pill p-g">Completed</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td class="text-xs">TP-2025-0095</td><td>Bugarama Stone</td><td>Butare → Huye</td><td>Dynamite</td><td>120 kg</td><td class="text-xs text-m">Apr 18</td><td class="text-xs">RAF 200 B</td><td><span class="pill p-g">Completed</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+    <tr><td class="text-xs">TP-2025-0080</td><td>Rutongo Mines</td><td>Kigali → Rutongo</td><td>Emulsion</td><td>300 kg</td><td class="text-xs text-m">Apr 10</td><td class="text-xs">RAB 720 F</td><td><span class="pill p-r">Cancelled</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':''}</td></tr>
+  </tbody></table></div>`;
+}
+
+function renderInspections() {
+  const isRMB = currentInst==='rmb';
+  return `<div class="pb"><span class="pill p-a">4 scheduled</span><span class="pill p-r" style="margin-left:4px">2 overdue</span>${isRMB?'<button class="btn btn-b ml">+ Schedule inspection</button>':''}</div>
+  <div class="card"><table><thead><tr><th>Ref.</th><th>Company</th><th>Type</th><th>Inspector</th><th>Date</th><th>Status</th><th>Result</th>${isRMB?'<th></th>':''}</tr></thead>
+  <tbody>
+    <tr><td class="text-xs">INS-2025-040</td><td>Karongi Quarry</td><td>Magazine inspection</td><td>Alice Umuhorakeye</td><td class="text-xs text-m">Apr 25</td><td><span class="pill p-b">Scheduled</span></td><td class="text-m">—</td>${isRMB?'<td><button class="btn btn-sm">Manage</button></td>':''}</tr>
+    <tr><td class="text-xs">INS-2025-039</td><td>Rutongo Mines</td><td>Storage compliance</td><td>Eric Habimana</td><td class="text-xs text-m">Apr 23</td><td><span class="pill p-b">Scheduled</span></td><td class="text-m">—</td>${isRMB?'<td><button class="btn btn-sm">Manage</button></td>':''}</tr>
+    <tr><td class="text-xs">INS-2025-035</td><td>RwaMagnum Ltd</td><td>Site safety check</td><td>Alice Umuhorakeye</td><td class="text-xs text-m">Apr 10</td><td><span class="pill p-r">Overdue</span></td><td class="text-m">—</td>${isRMB?'<td><button class="btn btn-r btn-sm">Escalate</button></td>':''}</tr>
+    <tr><td class="text-xs">INS-2025-031</td><td>Ngali Mining</td><td>Magazine inspection</td><td>Eric Habimana</td><td class="text-xs text-m">Apr 8</td><td><span class="pill p-g">Completed</span></td><td><span class="pill p-g">Pass</span></td>${isRMB?'<td><button class="btn btn-sm">View report</button></td>':''}</tr>
+    <tr><td class="text-xs">INS-2025-028</td><td>Trinity Metals</td><td>Full compliance</td><td>Alice Umuhorakeye</td><td class="text-xs text-m">Mar 28</td><td><span class="pill p-g">Completed</span></td><td><span class="pill p-a">Minor issues</span></td>${isRMB?'<td><button class="btn btn-sm">View report</button></td>':''}</tr>
+  </tbody></table></div>`;
+}
+
+function renderIncidents() {
+  const isRMB = currentInst==='rmb';
+  const isMININTER = currentInst==='mininter';
+  const isCompany = currentInst==='company';
+  const isRutongo = currentInst==='rutongo';
+  let note = isMININTER?`<div class="alert alert-i">Full incident access. Use 'Escalate' to raise security alerts to law enforcement.</div>`:
+    `<div class="alert alert-i">All incidents must be reported to RMB within 24 hours per Ministerial Order No. 07/2019.</div>`;
+  let action = (isCompany||isRutongo||isRMB||isMININTER)?`<button class="${isCompany||isRutongo?'btn btn-p':'btn btn-b'} ml">+ Report incident</button>`:'';
+  return note+`<div class="pb">${action}</div>
+  <div class="card"><table><thead><tr><th>Incident no.</th><th>Company</th><th>Type</th><th>Date</th><th>Severity</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    <tr><td class="text-xs">INC-2025-011</td><td>Rutongo Mines</td><td>Accidental detonation</td><td class="text-xs text-m">Apr 14</td><td><span class="pill p-a">Moderate</span></td><td><span class="pill p-a">Investigating</span></td><td>${isMININTER?'<button class="esc-btn">Escalate</button>':isRMB?'<button class="btn btn-sm">Manage</button>':''}</td></tr>
+    <tr><td class="text-xs">INC-2025-008</td><td>Karongi Quarry</td><td>Unexploded ordnance</td><td class="text-xs text-m">Mar 22</td><td><span class="pill p-r">Critical</span></td><td><span class="pill p-g">Resolved</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':isRMB?'<button class="btn btn-sm">View</button>':''}</td></tr>
+    <tr><td class="text-xs">INC-2025-004</td><td>Ngali Mining</td><td>Storage fire</td><td class="text-xs text-m">Feb 5</td><td><span class="pill p-r">Critical</span></td><td><span class="pill p-g">Resolved</span></td><td>${isMININTER?'<button class="flag-btn">Flag</button>':isRMB?'<button class="btn btn-sm">View</button>':''}</td></tr>
+  </tbody></table></div>`;
+}
+
+function renderReports() {
+  const isRMB = currentInst==='rmb';
+  const isMININTER = currentInst==='mininter';
+  const isRutongo = currentInst==='rutongo';
+  const isCompany = currentInst==='company';
+  const typeOptions = isRMB?
+    `<option>Monthly applications summary</option><option>Annual license compliance</option><option>Inventory status</option><option>Incident summary</option><option>Inspector performance</option><option>Transport log</option>`:
+    isMININTER?`<option>Security & incident report</option><option>Transport audit log</option><option>Flagged items summary</option>`:
+    isRutongo?`<option>Stock movement report</option><option>Dispatch log</option>`:
+    `<option>My applications summary</option><option>Compliance certificate</option><option>Stock status</option>`;
+  return `<div class="grid2">
+    <div class="card"><div class="ctitle">Generate report</div>
+      <div class="fg" style="margin-bottom:12px"><label>Report type</label><select>${typeOptions}</select></div>
+      <div class="form-grid">
+        <div class="fg"><label>From</label><input type="date" value="2025-01-01"></div>
+        <div class="fg"><label>To</label><input type="date" value="2025-04-22"></div>
+      </div>
+      ${isRMB?`<div class="form-grid"><div class="fg"><label>Province</label><select><option>All provinces</option><option>Northern</option><option>Southern</option><option>Eastern</option><option>Western</option></select></div><div class="fg"><label>Format</label><select><option>PDF</option><option>Excel</option><option>CSV</option></select></div></div>`:''}
+      <button class="btn btn-p" style="width:100%;margin-top:4px">Generate report</button>
+    </div>
+    <div class="card"><div class="ctitle">Recent reports</div>
+      <div style="font-size:13px">
+        <div class="fl gap8" style="padding:7px 0;border-bottom:1px solid var(--border)"><div><div class="fw5">Q1 2025 Summary</div><div class="text-xs text-m">Apr 10 · PDF</div></div><span style="color:var(--blue-600);cursor:pointer;font-size:12px;margin-left:auto">Download</span></div>
+        <div class="fl gap8" style="padding:7px 0;border-bottom:1px solid var(--border)"><div><div class="fw5">March Inventory Status</div><div class="text-xs text-m">Apr 5 · Excel</div></div><span style="color:var(--blue-600);cursor:pointer;font-size:12px;margin-left:auto">Download</span></div>
+        <div class="fl gap8" style="padding:7px 0"><div><div class="fw5">Annual Compliance 2024</div><div class="text-xs text-m">Jan 15 · PDF</div></div><span style="color:var(--blue-600);cursor:pointer;font-size:12px;margin-left:auto">Download</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderUsers() {
+  if(currentInst!=='rmb') return showLocked();
+  return `<div class="pb"><button class="btn btn-b ml">+ Add user</button></div>
+  <div class="card"><table><thead><tr><th>Name</th><th>Email</th><th>Institution</th><th>Role</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Alice Uwase</td><td class="text-xs text-m">alice@rutongomines.rw</td><td><span class="pill p-g">Mining Company</span></td><td>Company Admin</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+    <tr><td>Patrick Nkusi</td><td class="text-xs text-m">patrick@rmb.gov.rw</td><td><span class="pill p-b">RMB</span></td><td>System Admin</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+    <tr><td>Col. Bernard Nzeyimana</td><td class="text-xs text-m">bernard@mininter.gov.rw</td><td><span class="pill p-a">MININTER</span></td><td>Security Supervisor</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+    <tr><td>Théogène Mugabo</td><td class="text-xs text-m">theogene@rutongo.rw</td><td><span class="pill p-pk">Rutongo Store</span></td><td>Store Manager</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+    <tr><td>Alice Umuhorakeye</td><td class="text-xs text-m">umuhorakeye@rmb.gov.rw</td><td><span class="pill p-b">RMB</span></td><td>Senior Inspector</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+    <tr><td>Jean Nsanzimana</td><td class="text-xs text-m">jean@rutongomines.rw</td><td><span class="pill p-g">Mining Company</span></td><td>Blasting Engineer</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+    <tr><td>Ange Uwimana</td><td class="text-xs text-m">ange@rutongo.rw</td><td><span class="pill p-pk">Rutongo Store</span></td><td>Store Clerk</td><td><span class="pill p-g">Active</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+  </tbody></table></div>`;
+}
+
+function stab(el,id){
+  const c=el.closest('.card');
+  c.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  c.querySelectorAll('.tab-p').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  const p=document.getElementById(id);if(p)p.classList.add('on');
+}
+
+/* init login role options */
+selInst(document.querySelector('.inst-opt.sel'));
+document.getElementById('role-sel').addEventListener('change',e=>currentRole=e.target.value);
+</script>
+</body>
+</html>
